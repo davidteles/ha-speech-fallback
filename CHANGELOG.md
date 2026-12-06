@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
-## Unreleased
+## [0.2.1] — 2026-12-06
 
 - **Fixed:** a cancelled voice request now stops the fallback speech-to-text too, instead of leaving it running until its own timeout.
 - **Fixed:** when Azure answers and the comparison log is off, the fallback speech-to-text is stopped, and a failure there no longer shows as "Task exception was never retrieved" in the log.
@@ -24,4 +24,5 @@ First public version.
 - Diagnostics without the key; the integration's own icon; listed under *AI & voice → Speech*.
 - Same domain and entity ids as the first private version (0.1.0), so an existing install keeps its key, entities and pipelines.
 
+[0.2.1]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.1
 [0.2.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.0

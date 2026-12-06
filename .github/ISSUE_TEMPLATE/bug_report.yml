@@ -12,7 +12,7 @@ body:
     attributes:
       label: Integration version
       description: HACS → Speech Fallback, or the version in manifest.json.
-      placeholder: "0.2.0"
+      placeholder: "0.2.1"
     validations:
       required: true
   - type: input
