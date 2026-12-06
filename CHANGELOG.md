@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
-## [0.2.0] — unreleased
+## [0.2.0] — 2026-12-06
 
 First public version.
 
@@ -15,3 +15,5 @@ First public version.
 - The voice list is saved, so languages keep working when Azure is down at startup.
 - Diagnostics without the key; the integration's own icon.
 - Same domain and entity ids as the first private version (0.1.0), so an existing install keeps its key, entities and pipelines.
+
+[0.2.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.0
