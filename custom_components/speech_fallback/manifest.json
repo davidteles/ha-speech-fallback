@@ -1,0 +1,13 @@
+{
+  "domain": "speech_fallback",
+  "name": "Speech Fallback",
+  "codeowners": ["@davidteles"],
+  "config_flow": true,
+  "dependencies": ["stt", "tts"],
+  "documentation": "https://github.com/davidteles/ha-speech-fallback",
+  "integration_type": "service",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/davidteles/ha-speech-fallback/issues",
+  "requirements": [],
+  "version": "0.2.0"
+}

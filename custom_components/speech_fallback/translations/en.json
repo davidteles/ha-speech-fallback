@@ -1,0 +1,119 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Azure Speech resource",
+        "description": "Create a Speech resource in the Azure portal (the Free F0 tier is enough), then paste **Key 1** from *Keys and Endpoint* and the resource's region, for example `westeurope` or `eastus`. Every language Azure has works straight away. Fallback engines and other settings are under **Configure** afterwards. The key stays in Home Assistant.",
+        "data": {
+          "api_key": "Key",
+          "region": "Region"
+        },
+        "data_description": {
+          "api_key": "Key 1 or Key 2 of the Speech resource.",
+          "region": "The Location/Region code shown under Keys and Endpoint, for example westeurope."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New Azure Speech key",
+        "description": "Azure refused the key for region {region}. Paste a current key of the same Speech resource.",
+        "data": {
+          "api_key": "Key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Azure refused this key for this region.",
+      "cannot_connect": "Could not reach Azure Speech in this region.",
+      "invalid_region": "Use the region code, for example westeurope."
+    },
+    "abort": {
+      "already_configured": "This Azure region is already set up.",
+      "reauth_successful": "The new key works."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Speech Fallback",
+        "description": "Every language Azure has works with an automatic voice. General settings hold the fallback engines used for all languages. Languages with their own voice or fallbacks: {languages}.",
+        "menu_options": {
+          "settings": "General settings (fallback engines, timeouts, log)",
+          "add_language": "Customize a language",
+          "edit_language": "Change a customized language",
+          "remove_language": "Remove a customization"
+        }
+      },
+      "add_language": {
+        "title": "Customize a language",
+        "description": "Only needed to choose a voice or fallback engines for one language. Other languages keep working with the defaults.",
+        "data": {
+          "language": "Language"
+        }
+      },
+      "edit_language": {
+        "title": "Change a customized language",
+        "data": {
+          "language": "Language"
+        }
+      },
+      "remove_language": {
+        "title": "Remove a customization",
+        "description": "The language keeps working with the automatic voice and the default fallback engines.",
+        "data": {
+          "language": "Language"
+        }
+      },
+      "language_details": {
+        "title": "{language}",
+        "description": "Optional changes for {language}. Leave a field empty to use the automatic voice or the default fallback engines from General settings.",
+        "data": {
+          "azure_voice": "Azure voice",
+          "fallback_stt": "Fallback speech-to-text",
+          "fallback_stt_language": "Fallback speech-to-text language",
+          "fallback_tts": "Fallback text-to-speech",
+          "fallback_tts_language": "Fallback text-to-speech language",
+          "fallback_tts_voice": "Fallback text-to-speech voice"
+        },
+        "data_description": {
+          "azure_voice": "Empty = an automatic voice. A pipeline can still pick another voice.",
+          "fallback_stt": "For example a local Whisper or Speech-to-Phrase entity.",
+          "fallback_stt_language": "Only if that engine names the language in an unusual way. Empty = found automatically.",
+          "fallback_tts": "For example a local Piper entity.",
+          "fallback_tts_language": "Only if needed. Empty = found automatically (for example `pt_PT` for Piper).",
+          "fallback_tts_voice": "As that engine names it, for example a Piper voice id. Empty = its default."
+        }
+      },
+      "settings": {
+        "title": "General settings",
+        "data": {
+          "default_fallback_stt": "Fallback speech-to-text",
+          "default_fallback_tts": "Fallback text-to-speech",
+          "azure_stt_timeout": "Azure speech-to-text timeout",
+          "azure_tts_timeout": "Azure text-to-speech timeout",
+          "local_stt_timeout": "Fallback speech-to-text timeout",
+          "skip_minutes": "Skip Azure after a failure for",
+          "parallel_local_stt": "Run the fallback speech-to-text at the same time",
+          "log_enabled": "Comparison log",
+          "log_path": "Comparison log file"
+        },
+        "data_description": {
+          "default_fallback_stt": "Used for every language when Azure fails, for example a local Whisper entity. Empty = Azure only.",
+          "default_fallback_tts": "Used for every language when Azure fails, for example a local Piper entity. Empty = Azure only.",
+          "azure_stt_timeout": "Counted from when you stop talking. After it, the fallback's text is used.",
+          "skip_minutes": "After Azure fails (no network, timeout, quota, refused key), requests go straight to the fallback for this long. 0 = always try Azure first.",
+          "parallel_local_stt": "Uses some extra CPU on every request, but a failed Azure request then costs no extra wait.",
+          "log_enabled": "Off by default. When on, it saves WHAT PEOPLE SAID (both engines' text) in a file. Keep that file private.",
+          "log_path": "Relative to the config folder, ending in .tsv."
+        }
+      }
+    },
+    "error": {
+      "unknown_language": "Azure has no voice for this language in this region.",
+      "language_exists": "This language is already customized. Use Change a customized language.",
+      "invalid_log_path": "Use a relative path inside the config folder that ends in .tsv."
+    },
+    "abort": {
+      "cannot_connect": "Could not load the voice list from Azure. Try again later."
+    }
+  }
+}

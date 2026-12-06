@@ -1,0 +1,6 @@
+pytest-homeassistant-custom-component==0.13.316
+# Requirements of Home Assistant's own stt / tts / ffmpeg integrations, which the tests load.
+mutagen
+pymicro-vad
+pyspeex-noise
+ha-ffmpeg

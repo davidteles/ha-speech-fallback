@@ -1,0 +1,69 @@
+name: Bug report
+description: Something doesn't work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thanks! **Never paste your Azure key**, passwords or tokens, and don't paste
+        lines from the comparison log: it holds what people in your home said.
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+      description: HACS → Speech Fallback, or the version in manifest.json.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: Settings → About.
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: input
+    id: region_language
+    attributes:
+      label: Azure region and language(s)
+      placeholder: "westeurope, pt-PT"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      options:
+        - Setup (key or region refused)
+        - Speech-to-text (what Assist heard)
+        - Text-to-speech (what Assist said, or the voice)
+        - Fallback (it didn't switch to the local engine, or switched when it shouldn't)
+        - Options (languages, settings)
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: fallbacks
+    attributes:
+      label: Fallback engines
+      description: Which integrations you use as fallback, e.g. Whisper and Piper (Wyoming).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      placeholder: "1. …\n2. …"
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics or logs (optional)
+      description: >-
+        Settings → Devices & services → Speech Fallback → ⋮ → Download diagnostics
+        (the key is removed automatically). Remove anything personal first.
+      render: json
