@@ -1,5 +1,5 @@
 {
   "name": "Speech Fallback",
-  "homeassistant": "2025.2.0",
+  "homeassistant": "2025.3.0",
   "render_readme": true
 }

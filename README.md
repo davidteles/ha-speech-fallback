@@ -24,7 +24,7 @@ Home Assistant has no built-in fallback for speech engines yet; this was asked f
 
 ## Requirements
 
-- Home Assistant **2025.2** or newer. The icon shows under *Devices & services* from **2026.3**.
+- Home Assistant **2025.3** or newer. The icon shows under *Devices & services* from **2026.3**.
 - An Azure account with a **Speech** resource (the free **F0** tier is enough for a home).
 - Internet access for Azure. The fallback engines are what keep working without it.
 - Optional but recommended: local engines for the fallback, for example the **Whisper** and **Piper** apps (Wyoming).
