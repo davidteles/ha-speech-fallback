@@ -7,6 +7,7 @@ commit it, share it or include it in public backups.
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import PurePosixPath
 
@@ -14,6 +15,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .const import LOG_HEADER
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def valid_log_path(value: str) -> bool:
@@ -42,4 +45,7 @@ async def async_log(hass: HomeAssistant, relative_path: str, kind: str, language
     now = dt_util.utcnow().strftime("%Y-%m-%d %H:%M:%S")
     fields = [now, kind, language, used, azure_ms, fallback_ms, azure, fallback]
     line = "\t".join(_clean(x) for x in fields) + "\n"
-    await hass.async_add_executor_job(_append, hass.config.path(relative_path.strip()), line)
+    try:
+        await hass.async_add_executor_job(_append, hass.config.path(relative_path.strip()), line)
+    except OSError as err:  # the log is optional: never break speech because of it
+        _LOGGER.warning("Comparison log not written (%s)", err)

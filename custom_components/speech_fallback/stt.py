@@ -115,6 +115,10 @@ class AzureFirstSTT(stt.SpeechToTextEntity):
             wav = pcm_to_wav(b"".join(chunks), int(metadata.sample_rate), 2, int(metadata.channel))
             azure_text = await data.azure.recognize(wav, locale, int(metadata.sample_rate),
                                                     settings[CONF_AZURE_STT_TIMEOUT])
+        except asyncio.CancelledError:  # Assist gave up: don't leave the fallback running
+            if fallback_task is not None:
+                fallback_task.cancel()
+            raise
         except AzureAuthError as err:
             azure_err = str(err)
             self._entry.async_start_reauth(self.hass)
@@ -141,6 +145,9 @@ class AzureFirstSTT(stt.SpeechToTextEntity):
                             fallback_ms, azure_text or f"[{azure_err}]", fallback_text)
 
         if azure_text:
+            if fallback_task is not None and not settings[CONF_LOG_ENABLED]:
+                fallback_task.add_done_callback(lambda t: t.cancelled() or t.exception())
+                fallback_task.cancel()
             self.hass.async_create_background_task(log("azure"), "speech_fallback stt log")
             return stt.SpeechResult(azure_text, stt.SpeechResultState.SUCCESS)
 
@@ -153,6 +160,8 @@ class AzureFirstSTT(stt.SpeechToTextEntity):
             result, _ = await task
         except Exception:  # noqa: BLE001
             _LOGGER.exception("The fallback speech-to-text %s failed too", fallback_id)
+            result = stt.SpeechResult(None, stt.SpeechResultState.ERROR)
+        if result.result == stt.SpeechResultState.SUCCESS and not (result.text or "").strip():
             result = stt.SpeechResult(None, stt.SpeechResultState.ERROR)
         self.hass.async_create_background_task(log("fallback"), "speech_fallback stt log")
         return result

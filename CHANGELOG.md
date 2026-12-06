@@ -2,6 +2,14 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## Unreleased
+
+- **Fixed:** a cancelled voice request now stops the fallback speech-to-text too, instead of leaving it running until its own timeout.
+- **Fixed:** when Azure answers and the comparison log is off, the fallback speech-to-text is stopped, and a failure there no longer shows as "Task exception was never retrieved" in the log.
+- **Fixed:** a blank transcript from the fallback is reported as "nothing recognized", not as an empty success.
+- **Fixed:** a comparison log that can't be written (for example a full disk or a wrong path) only logs a warning; before, it made the text-to-speech fallback fail and Assist stayed silent.
+- **Tests:** an offline decision matrix for English and Portuguese: Azure in and out of its time window, Azure errors and empty answers, both engines failing, cancelled and simultaneous requests, text-to-speech fallback, and the comparison log.
+
 ## [0.2.0] — 2026-12-06
 
 First public version.
