@@ -13,7 +13,7 @@ First public version.
 - **Re-authentication** when Azure refuses the key; the fallback keeps Assist working meanwhile.
 - **Comparison log off by default** (it stores what people said); file path under the config folder.
 - The voice list is saved, so languages keep working when Azure is down at startup.
-- Diagnostics without the key; the integration's own icon.
+- Diagnostics without the key; the integration's own icon; listed under *AI & voice → Speech*.
 - Same domain and entity ids as the first private version (0.1.0), so an existing install keeps its key, entities and pipelines.
 
 [0.2.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.0
