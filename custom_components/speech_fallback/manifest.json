@@ -1,6 +1,7 @@
 {
   "domain": "speech_fallback",
   "name": "Speech Fallback",
+  "categories": ["ai_voice.speech"],
   "codeowners": ["@davidteles"],
   "config_flow": true,
   "dependencies": ["stt", "tts"],
