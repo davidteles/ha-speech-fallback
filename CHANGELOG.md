@@ -2,6 +2,19 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [0.2.2] — 2026-12-07
+
+Docs and checks for the Home Assistant Marketplace catalog ([#6](https://github.com/davidteles/ha-speech-fallback/pull/6)). No code change.
+
+- **Docs:** install from the built-in Marketplace (Home Assistant 2026.11+) with *Add from link*, from HACS (2025.3 to 2026.10) or by hand. The README says plainly that adding it from a link is not a catalog listing.
+- **Docs:** a table of when audio and text go to Azure and when they go to the local fallback. It is Azure first, not local first, and the fallback runs at the same time by default.
+- **Docs:** what the comparison log saves (speech-to-text words, and for text-to-speech only the reason and length), and how to turn it off. The file is not deleted.
+- **Docs:** how to check that it works, how to uninstall, and how to go back to an earlier version (restore a backup).
+- **Checks:** the HACS check now runs every test, brands included, because the integration ships its own icon. The catalog doesn't accept skipped checks.
+- **Tests:** the same 78 automated tests; hassfest, HACS (no checks skipped) and the oldest supported Home Assistant in CI.
+
+_Upgrading:_ nothing changes in Home Assistant. Update, then restart when the repair asks.
+
 ## [0.2.1] — 2026-12-06
 
 - **Fixed:** a cancelled voice request now stops the fallback speech-to-text too, instead of leaving it running until its own timeout.
@@ -24,5 +37,6 @@ First public version.
 - Diagnostics without the key; the integration's own icon; listed under *AI & voice → Speech*.
 - Same domain and entity ids as the first private version (0.1.0), so an existing install keeps its key, entities and pipelines.
 
+[0.2.2]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.2
 [0.2.1]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.1
 [0.2.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.0

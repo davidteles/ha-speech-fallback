@@ -18,21 +18,47 @@ Home Assistant has no built-in fallback for speech engines yet; this was asked f
 
 **Text-to-speech.** The answer is spoken by an Azure neural voice. If Azure fails, the fallback engine speaks it instead, in the same language.
 
+**This is Azure first, not local first.** While Azure is in use, every voice command's audio and every spoken answer's text go to Azure. The fallback engines don't stop that; they only take over when Azure fails. If you want speech to stay in your home, use the local engines in your pipeline directly instead of this integration.
+
+**When what goes where:**
+
+| Situation | Speech-to-text audio goes to | Text-to-speech text goes to |
+|---|---|---|
+| Normal, with a fallback STT and *Run the fallback speech-to-text at the same time* on (the default) | Azure **and** the local fallback, at the same time | Azure |
+| Normal, with that option off, or no fallback STT set | Azure only; the fallback gets the audio only if Azure fails | Azure |
+| Azure fails (network, timeout, rate limit or free quota used up, server error, refused key) | The fallback, which already has the audio | The fallback |
+| During the skip time after such a failure | The fallback only: Azure isn't contacted | The fallback only |
+| Azure answers but hears no speech, or rejects one request (HTTP 400) | Azure was used; the fallback's text is used instead. This doesn't start the skip time | — |
+| No fallback set for that language | Azure only; when Azure fails, Assist gets no text | Azure only; when Azure fails, Assist gets no audio |
+
+Besides voice requests, the integration contacts Azure to check the key when you set it up and to load Azure's voice list when Home Assistant starts. No audio or text of yours is sent then.
+
 **Skip rule.** After an outage (no network, timeout, rate limit, server error or a refused key) both entities go straight to the fallback for 5 minutes (configurable, 0 = never skip), with a single warning in the log. When the time is up Azure is tried again, and the log says when it's back. Azure hearing nothing (silence) is not an outage.
 
 **Languages.** A pipeline asks for a language as `pt`, `pt-PT` or `pt_PT`; all work. A bare `pt` uses a language you customized, else the language's home country (`pt-PT`, `de-DE`, `fr-FR`), `en-US` for English, else the first Azure locale alphabetically. The fallback engines get the language the way they spell it (`pt` for Whisper, `pt_PT` for Piper), found from the languages they list.
 
 ## Requirements
 
-- Home Assistant **2025.3** or newer. The icon shows under *Devices & services* from **2026.3**.
+- Home Assistant **2025.3** or newer (the minimum in `hacs.json`). The automatic tests run on 2025.3 and on a current release; the author uses it daily on the latest stable release. The icon shows under *Devices & services* from **2026.3**.
 - An Azure account with a **Speech** resource (the free **F0** tier is enough for a home).
 - Internet access for Azure. The fallback engines are what keep working without it.
 - Optional but recommended: local engines for the fallback, for example the **Whisper** and **Piper** apps (Wyoming).
 
 ## Install
 
+> **Not in the Marketplace catalog yet.** Speech Fallback isn't in the default catalog, so searching the Marketplace won't find it. You add it **from a link** (a *custom repository*) instead. That installs and updates the same way, but it isn't a catalog listing, and nobody from Home Assistant or HACS has reviewed it.
+
+**Home Assistant 2026.11 or newer (built-in Marketplace):**
+
+1. **Settings → Marketplace → Add from link**, enter `davidteles/ha-speech-fallback`, choose **Integration** if asked, then **Add**.
+2. Open **Speech Fallback** in the list and select **Install**. Restart Home Assistant if a repair asks you to.
+
+**Home Assistant 2025.3 to 2026.10 (HACS):**
+
 1. In HACS, open **⋮ → Custom repositories**, add `https://github.com/davidteles/ha-speech-fallback` with type **Integration**.
 2. Install **Speech Fallback** and restart Home Assistant.
+
+**By hand:** copy `custom_components/speech_fallback` from the [latest release](https://github.com/davidteles/ha-speech-fallback/releases/latest) into the `custom_components` folder of your config folder, and restart Home Assistant. You then update by hand too.
 
 ## Create the Azure Speech resource
 
@@ -65,6 +91,13 @@ A pipeline's own voice choice always wins over the voice set here.
 
 If Azure refuses the key later (for example after you regenerate it), Home Assistant asks for the new one; the fallback keeps Assist working meanwhile.
 
+### Check that it works
+
+1. **Settings → Devices & services → Speech Fallback** shows the entry as loaded, with two entities: one speech-to-text and one text-to-speech.
+2. On the entry, **⋮ → Download diagnostics**. Under `azure`, `voices_loaded` is more than 0, `skipping_now` is `false` and `last_error` is empty. The file has no key in it.
+3. **Settings → Voice assistants**, open the pipeline, **⋮ → Debug**, and run a voice command (or type one and play the answer). The run shows the Speech Fallback entities, and you hear the Azure voice.
+4. To try the fallback, cut Home Assistant off from Azure for a moment. For example, block `*.speech.microsoft.com` in your DNS filter, or disconnect the internet. Then repeat. The first command waits for the Azure timeout, then the fallback engine answers. The log has one warning that the fallback engines are used for the next few minutes. Undo the block afterwards.
+
 ## Costs and guardrails
 
 The **free F0 tier** covered, when this was written, **5 audio hours of speech-to-text** and **0.5 million characters of neural text-to-speech per month**, with a limit on requests per minute. Check Azure's pricing page for the current numbers. A home's voice assistant usually stays well inside that; when the free quota runs out, Azure refuses requests and this integration falls back to the local engines, so it can't run up a bill on F0.
@@ -82,8 +115,13 @@ HD and other premium voices cost more and may not be in the free tier; the autom
 ## Privacy
 
 - Everything you say to Assist, and every answer, goes to Microsoft Azure while Azure is used. Read Azure's privacy terms before you use it. The fallback engines keep it local.
-- The **comparison log** is **off by default**. When you turn it on, it saves **what people said** (both engines' text) with times, in a file under your config folder, to help you tune local sentences or compare accuracy. Keep that file private: don't commit it to a repository, share it or put it in public backups.
-- Diagnostics never include the key.
+- The **comparison log** is **off by default**. When you turn it on, it adds lines to a tab-separated file under your config folder (`speech_fallback/compare.tsv` unless you change it), to help you tune local sentences or compare accuracy:
+  - **Speech-to-text:** one line per voice command, with the time (UTC), the language, which engine's text was used, how long Azure and the fallback each took, and **what each of them heard, word for word**. With the log on, a fallback that runs at the same time finishes even when Azure answered, so both texts are there. When the fallback doesn't run at the same time, the line has the fallback's text only when Azure failed.
+  - **Text-to-speech:** one line only when the fallback spoke, with why Azure failed and the answer's length in characters. The answer's text isn't saved.
+  - No audio, key, user name or device is saved.
+- Keep that file private: don't commit it to a repository, share it or put it in public backups.
+- **To turn the log off:** on the integration, **Configure → General settings**, clear **Comparison log**, then **Submit**. Nothing more is written. The file isn't deleted, so delete it yourself if you don't want to keep it.
+- Diagnostics never include the key or the log.
 
 ## Without internet
 
@@ -99,7 +137,14 @@ With no internet, the first request waits for the Azure timeout (5 s for speech-
 
 ## Remove it
 
-Settings → Devices & services → Speech Fallback → ⋮ → **Delete**, then remove it in HACS. Switch your pipelines to other engines first. Delete the comparison log file if you turned it on, and the Azure resource if you no longer need it.
+1. Switch your pipelines to other speech engines first (**Settings → Voice assistants**).
+2. **Home Assistant 2026.11 or newer:** **Settings → Marketplace →** Speech Fallback **→ ⋮ → Uninstall**, and choose **Delete and uninstall** to remove the setup with it. **HACS:** **Settings → Devices & services →** Speech Fallback **→ ⋮ → Delete**, then uninstall it in HACS. **By hand:** delete the setup the same way, then delete `custom_components/speech_fallback`.
+3. Restart Home Assistant when a repair asks you to.
+4. Delete the comparison log file if you turned it on, and the Azure resource if you no longer need it.
+
+## Go back to an earlier version
+
+Take a backup before you update. If an update misbehaves, **restore that backup**: the Marketplace documentation advises against using *Install another version* to go back after an update. Without a backup, reinstall the earlier version from its [release](https://github.com/davidteles/ha-speech-fallback/releases) by hand and restart. Your key, options and entities are kept, because the setup stays the same across versions.
 
 ## Support
 
