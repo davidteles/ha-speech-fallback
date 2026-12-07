@@ -4,7 +4,7 @@ Rules for AI coding agents (Claude Code) working in this repository. They add to
 
 ## About this repo
 - Kind: custom integration (public, HACS)
-- Tests: `pip install -r requirements_test.txt && pytest` (Python 3.13)
+- Tests: `pip install -r requirements_test.txt && pytest` (Python 3.14)
 - Checks CI runs: hassfest, HACS, `compileall`, `pytest` on current and oldest supported Home Assistant; real-world checklist in `CONTRIBUTING.md` before releasing speech/fallback changes
 - Version lives in: `custom_components/speech_fallback/manifest.json` + `CHANGELOG.md`
 
