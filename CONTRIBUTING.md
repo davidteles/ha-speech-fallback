@@ -35,7 +35,7 @@ No personal data, keys, tokens, codes or private hostnames, ever. Screenshots ar
 
 ## Tests
 
-`pip install -r requirements_test.txt && pytest` (Python 3.13). The tests run Home Assistant with a fake Azure Speech (mocked HTTP, so the real request code runs) and fake fallback engines (`tests/conftest.py`). They check what was sent to Azure (locale, voice, audio format), which engine answered, the skip rule after an outage, the setup and options screens, and that the key never shows in diagnostics. They run on every pull request, on the current and the oldest supported Home Assistant.
+`pip install -r requirements_test.txt && pytest` (Python 3.14). The tests run Home Assistant with a fake Azure Speech (mocked HTTP, so the real request code runs) and fake fallback engines (`tests/conftest.py`). They check what was sent to Azure (locale, voice, audio format), which engine answered, the skip rule after an outage, the setup and options screens, and that the key never shows in diagnostics. They run on every pull request, on the current and the oldest supported Home Assistant.
 
 ## Real-world checklist
 

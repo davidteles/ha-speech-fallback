@@ -182,7 +182,7 @@ Each stage lists the rules for both modes, AI-only additions, **who decides**, a
 
 ### 4.5 Testing and verification
 
-- **pytest** is the test runner (Python 3.13). Node repos (`ha-wall-panel-dashboard`) use their own test script.
+- **pytest** is the test runner, on Python 3.14 (current Home Assistant needs it; a job that tests the oldest supported Home Assistant may stay on an older Python). Node repos (`ha-wall-panel-dashboard`) use their own test script.
 - CI runs on every PR: blueprint checks (`tools/check_blueprints.py`), scenario tests, `hassfest` + HACS validation for integrations, and tests on the oldest supported Home Assistant when `hacs.json` promises one.
 - Add a scenario test when you change a covered blueprint, and for every bug report (reproduce, then fix).
 - Name the kind of test in the PR: scenario test, live simulation, physical first run. CI passing, a notification "sent" or a phone-width browser are not physical verification.
