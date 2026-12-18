@@ -46,17 +46,17 @@ Besides voice requests, the integration contacts Azure to check the key when you
 
 ## Install
 
-> **Not in the Marketplace catalog yet.** Speech Fallback isn't in the default catalog, so searching the Marketplace won't find it. You add it **from a link** (a *custom repository*) instead. That installs and updates the same way, but it isn't a catalog listing, and nobody from Home Assistant or HACS has reviewed it.
+Speech Fallback is in the default catalog, so you can find it by searching.
 
 **Home Assistant 2026.11 or newer (built-in Marketplace):**
 
-1. **Settings → Marketplace → Add from link**, enter `davidteles/ha-speech-fallback`, choose **Integration** if asked, then **Add**.
-2. Open **Speech Fallback** in the list and select **Install**. Restart Home Assistant if a repair asks you to.
+1. **Settings → Marketplace**, search for **Speech Fallback** and open it.
+2. Select **Install**. Restart Home Assistant if a repair asks you to.
 
 **Home Assistant 2025.3 to 2026.10 (HACS):**
 
-1. In HACS, open **⋮ → Custom repositories**, add `https://github.com/davidteles/ha-speech-fallback` with type **Integration**.
-2. Install **Speech Fallback** and restart Home Assistant.
+1. In HACS, search for **Speech Fallback** and open it.
+2. Select **Download** and restart Home Assistant.
 
 **By hand:** copy `custom_components/speech_fallback` from the [latest release](https://github.com/davidteles/ha-speech-fallback/releases/latest) into the `custom_components` folder of your config folder, and restart Home Assistant. You then update by hand too.
 
