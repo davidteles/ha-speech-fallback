@@ -2,6 +2,15 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [1.0.0] — 2026-12-18
+
+First stable version, now listed in the default Home Assistant Marketplace / HACS catalog ([hacs/default#15871](https://github.com/hacs/default/pull/15871)). Release PR: [#8](https://github.com/davidteles/ha-speech-fallback/pull/8). No code change and nothing breaks: 1.0.0 marks the integration as stable.
+
+- **Docs:** the install section now starts with searching for Speech Fallback in the Marketplace (Home Assistant 2026.11+) or in HACS (2025.3 to 2026.10), as the catalog review asked. The "not in the catalog yet" note and the *Add from link* / custom-repository steps are gone.
+- **Tests:** the same automated tests; hassfest, HACS and the oldest supported Home Assistant in CI.
+
+_Upgrading:_ nothing changes in Home Assistant. Update, then restart when the repair asks. If you added it from a link before it was listed, it keeps the same setup.
+
 ## [0.2.2] — 2026-12-07
 
 Docs and checks for the Home Assistant Marketplace catalog ([#6](https://github.com/davidteles/ha-speech-fallback/pull/6)). No code change.
@@ -37,6 +46,7 @@ First public version.
 - Diagnostics without the key; the integration's own icon; listed under *AI & voice → Speech*.
 - Same domain and entity ids as the first private version (0.1.0), so an existing install keeps its key, entities and pipelines.
 
+[1.0.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v1.0.0
 [0.2.2]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.2
 [0.2.1]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.1
 [0.2.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.0
