@@ -88,24 +88,30 @@
       "settings": {
         "title": "General settings",
         "data": {
-          "default_fallback_stt": "Fallback speech-to-text",
-          "default_fallback_tts": "Fallback text-to-speech",
+          "stt_first": "Speech-to-text: first choice",
+          "tts_first": "Text-to-speech: first choice",
+          "default_fallback_stt": "Local speech-to-text",
+          "default_fallback_tts": "Local text-to-speech",
           "azure_stt_timeout": "Azure speech-to-text timeout",
           "azure_tts_timeout": "Azure text-to-speech timeout",
           "local_stt_timeout": "Fallback speech-to-text timeout",
           "skip_minutes": "Skip Azure after a failure for",
           "parallel_local_stt": "Run the fallback speech-to-text at the same time",
           "log_enabled": "Comparison log",
-          "log_path": "Comparison log file"
+          "log_path": "Comparison log file",
+          "compare_azure": "Local first: also ask Azure, for the comparison log"
         },
         "data_description": {
-          "default_fallback_stt": "Used for every language when Azure fails, for example a local Whisper entity. Empty = Azure only.",
-          "default_fallback_tts": "Used for every language when Azure fails, for example a local Piper entity. Empty = Azure only.",
+          "stt_first": "Local first keeps the audio at home: Azure gets it only when the local engine fails, takes too long or hears nothing. It can't notice a wrong word.",
+          "tts_first": "Local first keeps the answers at home: Azure gets the text only when the local engine fails.",
+          "default_fallback_stt": "The local engine for every language, for example a Whisper entity. Empty = Azure only, whatever the first choice is.",
+          "default_fallback_tts": "The local engine for every language, for example a Piper entity. Empty = Azure only, whatever the first choice is.",
           "azure_stt_timeout": "Counted from when you stop talking. After it, the fallback's text is used.",
           "skip_minutes": "After Azure fails (no network, timeout, quota, refused key), requests go straight to the fallback for this long. 0 = always try Azure first.",
-          "parallel_local_stt": "Uses some extra CPU on every request, but a failed Azure request then costs no extra wait.",
+          "parallel_local_stt": "Only with Azure first. Uses some extra CPU on every request, but a failed Azure request then costs no extra wait.",
           "log_enabled": "Off by default. When on, it saves WHAT PEOPLE SAID (both engines' text) in a file. Keep that file private.",
-          "log_path": "Relative to the config folder, ending in .tsv."
+          "log_path": "Relative to the config folder, ending in .tsv.",
+          "compare_azure": "To see what your local engine gets wrong. While the log is on, the audio of EVERY voice command also goes to Azure and uses its quota; the local text is still the one used. No effect with Azure first, where both are already compared."
         }
       }
     },
@@ -117,6 +123,14 @@
     },
     "abort": {
       "cannot_connect": "Could not load the voice list from Azure. Try again later."
+    }
+  },
+  "selector": {
+    "first": {
+      "options": {
+        "azure": "Azure first, local as backup",
+        "local": "Local first, Azure as backup"
+      }
     }
   }
 }
