@@ -2,6 +2,19 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [1.2.0] — 2026-12-20
+
+Choose what goes first: Azure or your local engine ([#11](https://github.com/davidteles/ha-speech-fallback/pull/11)). Azure first stays the default, so nothing changes until you switch.
+
+- **New: local first.** In *Configure → General settings*, choose *Azure first* or *Local first, Azure as backup*, separately for speech-to-text and text-to-speech. With local first, Azure is only asked when the local engine fails, takes too long or gives nothing. A language without a local engine uses Azure.
+- **Limit:** a local engine can't tell that it heard a word wrong, so Azure doesn't correct it.
+- **New: compare with Azure (off by default).** With local first and the comparison log both on, Azure can also hear every command after the local text is used, and both texts are logged side by side, to see what the local engine gets wrong. **While it's on, the audio of every voice command goes to Azure** and uses its quota.
+- **Renamed settings:** the two default fallback engines are now called *Local speech-to-text* and *Local text-to-speech*. They keep their values.
+- **Docs:** what goes where with local first, its limits and privacy.
+- **Tests:** 120 automated tests (21 new) on the current and the oldest supported Home Assistant (2025.3), with a fake Azure. Local first has not yet run in a real home.
+
+_Upgrading:_ nothing to change. Update, then restart when the repair asks. Your key, options and entities stay the same; the entity names still say "Azure first", also with local first.
+
 ## [1.1.0] — 2026-12-20
 
 Teach the Azure voice how to say a word ([#9](https://github.com/davidteles/ha-speech-fallback/pull/9)). Nothing changes until you add a word.
@@ -58,6 +71,7 @@ First public version.
 - Diagnostics without the key; the integration's own icon; listed under *AI & voice → Speech*.
 - Same domain and entity ids as the first private version (0.1.0), so an existing install keeps its key, entities and pipelines.
 
+[1.2.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v1.2.0
 [1.1.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v1.1.0
 [1.0.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v1.0.0
 [0.2.2]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.2
