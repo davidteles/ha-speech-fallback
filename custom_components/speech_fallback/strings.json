@@ -72,7 +72,8 @@
           "fallback_stt_language": "Fallback speech-to-text language",
           "fallback_tts": "Fallback text-to-speech",
           "fallback_tts_language": "Fallback text-to-speech language",
-          "fallback_tts_voice": "Fallback text-to-speech voice"
+          "fallback_tts_voice": "Fallback text-to-speech voice",
+          "pronunciations": "Pronunciation list"
         },
         "data_description": {
           "azure_voice": "Empty = an automatic voice. A pipeline can still pick another voice.",
@@ -80,7 +81,8 @@
           "fallback_stt_language": "Only if that engine names the language in an unusual way. Empty = found automatically.",
           "fallback_tts": "For example a local Piper entity.",
           "fallback_tts_language": "Only if needed. Empty = found automatically (for example `pt_PT` for Piper).",
-          "fallback_tts_voice": "As that engine names it, for example a Piper voice id. Empty = its default."
+          "fallback_tts_voice": "As that engine names it, for example a Piper voice id. Empty = its default.",
+          "pronunciations": "One per line: the word, an equals sign, and how to write it so the Azure voice says it right, for example `GIF = jiff`. Whole words only, upper or lower case. The text on screen and the fallback voice don't change."
         }
       },
       "settings": {
@@ -110,6 +112,7 @@
     "error": {
       "unknown_language": "Azure has no voice for this language in this region.",
       "language_exists": "This language is already customized. Use Change a customized language.",
+      "invalid_pronunciations": "Write each line as word = spoken, for example GIF = jiff.",
       "invalid_log_path": "Use a relative path inside the config folder that ends in .tsv."
     },
     "abort": {

@@ -51,6 +51,7 @@ from .const import (
     CONF_LOG_ENABLED,
     CONF_LOG_PATH,
     CONF_PARALLEL_LOCAL_STT,
+    CONF_PRONUNCIATIONS,
     CONF_REGION,
     CONF_SKIP_MINUTES,
     DEFAULTS,
@@ -58,6 +59,7 @@ from .const import (
     normalize_language,
 )
 from .log import valid_log_path
+from .pronounce import parse_rules
 
 CONF_LANGUAGE = "language"
 ENGINE_KEYS = (CONF_DEFAULT_FALLBACK_STT, CONF_DEFAULT_FALLBACK_TTS)
@@ -106,12 +108,13 @@ def _language_schema(voices: list[dict], locale: str, exclude: list[str], curren
         opt(CONF_FALLBACK_TTS): EntitySelector(EntitySelectorConfig(domain="tts", exclude_entities=exclude)),
         opt(CONF_FALLBACK_TTS_LANGUAGE): TextSelector(),
         opt(CONF_FALLBACK_TTS_VOICE): TextSelector(),
+        opt(CONF_PRONUNCIATIONS): TextSelector(TextSelectorConfig(multiline=True)),
     })
 
 
 def _language_block(user_input: Mapping[str, Any]) -> dict[str, Any]:
     keys = (CONF_AZURE_VOICE, CONF_FALLBACK_STT, CONF_FALLBACK_STT_LANGUAGE, CONF_FALLBACK_TTS,
-            CONF_FALLBACK_TTS_LANGUAGE, CONF_FALLBACK_TTS_VOICE)
+            CONF_FALLBACK_TTS_LANGUAGE, CONF_FALLBACK_TTS_VOICE, CONF_PRONUNCIATIONS)
     return {k: str(user_input[k]).strip() for k in keys if str(user_input.get(k) or "").strip()}
 
 
@@ -236,14 +239,20 @@ class SpeechFallbackOptionsFlow(OptionsFlow):
             vol.Required(CONF_LANGUAGE): SelectSelector(SelectSelectorConfig(options=list(self._languages)))}))
 
     async def async_step_language_details(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
-            languages = self._languages
-            languages[self._locale] = _language_block(user_input)
-            return self._save(**{CONF_LANGUAGES: languages})
+            try:
+                parse_rules(user_input.get(CONF_PRONUNCIATIONS))
+            except ValueError:
+                errors[CONF_PRONUNCIATIONS] = "invalid_pronunciations"
+            else:
+                languages = self._languages
+                languages[self._locale] = _language_block(user_input)
+                return self._save(**{CONF_LANGUAGES: languages})
         voices = await self._load_voices()
         schema = _language_schema(voices, self._locale, _own_entities(self.hass, self.config_entry.entry_id),
-                                  self._languages.get(self._locale, {}))
-        return self.async_show_form(step_id="language_details", data_schema=schema,
+                                  self._languages.get(self._locale, {}) if user_input is None else user_input)
+        return self.async_show_form(step_id="language_details", data_schema=schema, errors=errors,
                                     description_placeholders={"language": self._locale})
 
     async def async_step_remove_language(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

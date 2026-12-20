@@ -16,6 +16,7 @@ CONF_FALLBACK_STT_LANGUAGE = "fallback_stt_language"
 CONF_FALLBACK_TTS = "fallback_tts"
 CONF_FALLBACK_TTS_LANGUAGE = "fallback_tts_language"
 CONF_FALLBACK_TTS_VOICE = "fallback_tts_voice"
+CONF_PRONUNCIATIONS = "pronunciations"
 
 CONF_AZURE_STT_TIMEOUT = "azure_stt_timeout"
 CONF_AZURE_TTS_TIMEOUT = "azure_tts_timeout"

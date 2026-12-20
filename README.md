@@ -8,6 +8,7 @@ Use **Azure Speech** for Home Assistant's voice assistant, and fall back to your
 - **Every language Azure has** works straight away, with an automatic Azure voice. Setup asks only for the key and region.
 - **Fallback engines are any STT/TTS entities you already have.** Set default fallbacks for all languages, and optionally a voice or other fallbacks per language. All in the UI.
 - **Skips Azure for a while after a failure,** so an outage costs one timeout, not one per request.
+- **Pronunciation list** per language, for words the Azure voice says wrong.
 - **Optional comparison log** of what Azure and the local engine each heard. Off by default.
 
 Home Assistant has no built-in fallback for speech engines yet; this was asked for in the community ([WTH is there no STT or TTS fall back when internet connectivity issues?](https://community.home-assistant.io/t/wth-is-there-no-stt-or-tts-fall-back-when-internet-connectivity-issues/807987)). This integration is one way to get it today.
@@ -86,8 +87,21 @@ Set up the cost guardrails below before you use it.
 | General settings | Run the fallback speech-to-text at the same time | on |
 | General settings | Comparison log, and its file under the config folder | off, `speech_fallback/compare.tsv` |
 | Customize a language | Azure voice; fallback engines, their language and voice | automatic / the defaults |
+| Customize a language | Pronunciation list | empty |
 
 A pipeline's own voice choice always wins over the voice set here.
+
+### Fix how a word is said
+
+If the Azure voice says a word wrong, write it the way it should sound:
+
+1. On the integration, **Configure → Customize a language** (or **Change a customized language**) and pick the language.
+2. In **Pronunciation list**, add one line per word: `word = spoken`. For example, `GIF = jiff`.
+3. Submit, and play the sentence again.
+
+It matches whole words, in upper or lower case, and a rule can have several words. Only the text sent to the Azure voice changes: the text Assist shows stays as written, and so does what the fallback engine speaks, because another engine needs other spellings. The list applies to every Azure voice of that language. Finding the right spelling takes some trying, and it can differ from voice to voice.
+
+Sentences already spoken are made again with the new list, so after a change each one goes to Azure once more.
 
 If Azure refuses the key later (for example after you regenerate it), Home Assistant asks for the new one; the fallback keeps Assist working meanwhile.
 
@@ -121,7 +135,7 @@ HD and other premium voices cost more and may not be in the free tier; the autom
   - No audio, key, user name or device is saved.
 - Keep that file private: don't commit it to a repository, share it or put it in public backups.
 - **To turn the log off:** on the integration, **Configure → General settings**, clear **Comparison log**, then **Submit**. Nothing more is written. The file isn't deleted, so delete it yourself if you don't want to keep it.
-- Diagnostics never include the key or the log.
+- Diagnostics never include the key or the log. They do include your settings, with the pronunciation lists.
 
 ## Without internet
 
