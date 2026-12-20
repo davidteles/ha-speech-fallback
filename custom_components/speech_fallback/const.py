@@ -27,10 +27,20 @@ CONF_LOG_ENABLED = "log_enabled"
 CONF_LOG_PATH = "log_path"
 CONF_DEFAULT_FALLBACK_STT = "default_fallback_stt"
 CONF_DEFAULT_FALLBACK_TTS = "default_fallback_tts"
+CONF_STT_FIRST = "stt_first"
+CONF_TTS_FIRST = "tts_first"
+CONF_COMPARE_AZURE = "compare_azure"
+
+# Which engine is asked first. The other one is only the backup.
+FIRST_AZURE = "azure"
+FIRST_LOCAL = "local"
 
 DEFAULTS = {
     CONF_DEFAULT_FALLBACK_STT: "",  # used for every language without its own fallback; "" = Azure only
     CONF_DEFAULT_FALLBACK_TTS: "",
+    CONF_STT_FIRST: FIRST_AZURE,
+    CONF_TTS_FIRST: FIRST_AZURE,
+    CONF_COMPARE_AZURE: False,  # local first: Azure hears every command too, only for the comparison log
     CONF_AZURE_STT_TIMEOUT: 5.0,  # seconds after you stop talking; then the fallback text is used
     CONF_AZURE_TTS_TIMEOUT: 6.0,
     CONF_LOCAL_STT_TIMEOUT: 20.0,
@@ -41,6 +51,8 @@ DEFAULTS = {
 }
 
 LOG_HEADER = "time_utc\tkind\tlanguage\tused\tazure_ms\tfallback_ms\tazure\tfallback\n"
+
+LOCAL_TTS_TIMEOUT = 20.0  # local first: after this many seconds Azure speaks instead
 
 TTS_FORMAT = "audio-24khz-48kbitrate-mono-mp3"
 

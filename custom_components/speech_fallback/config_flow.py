@@ -39,6 +39,7 @@ from .const import (
     CONF_AZURE_STT_TIMEOUT,
     CONF_AZURE_TTS_TIMEOUT,
     CONF_AZURE_VOICE,
+    CONF_COMPARE_AZURE,
     CONF_DEFAULT_FALLBACK_STT,
     CONF_DEFAULT_FALLBACK_TTS,
     CONF_FALLBACK_STT,
@@ -54,8 +55,12 @@ from .const import (
     CONF_PRONUNCIATIONS,
     CONF_REGION,
     CONF_SKIP_MINUTES,
+    CONF_STT_FIRST,
+    CONF_TTS_FIRST,
     DEFAULTS,
     DOMAIN,
+    FIRST_AZURE,
+    FIRST_LOCAL,
     normalize_language,
 )
 from .log import valid_log_path
@@ -284,7 +289,11 @@ class SpeechFallbackOptionsFlow(OptionsFlow):
             value = current.get(key)
             return vol.Optional(key, description={"suggested_value": value} if value else None)
 
+        first = SelectSelector(SelectSelectorConfig(options=[FIRST_AZURE, FIRST_LOCAL], translation_key="first",
+                                                    mode=SelectSelectorMode.LIST))
         schema = vol.Schema({
+            vol.Required(CONF_STT_FIRST, default=current[CONF_STT_FIRST]): first,
+            vol.Required(CONF_TTS_FIRST, default=current[CONF_TTS_FIRST]): first,
             engine(CONF_DEFAULT_FALLBACK_STT, "stt"): EntitySelector(
                 EntitySelectorConfig(domain="stt", exclude_entities=exclude)),
             engine(CONF_DEFAULT_FALLBACK_TTS, "tts"): EntitySelector(
@@ -297,5 +306,6 @@ class SpeechFallbackOptionsFlow(OptionsFlow):
             vol.Required(CONF_PARALLEL_LOCAL_STT, default=current[CONF_PARALLEL_LOCAL_STT]): BooleanSelector(),
             vol.Required(CONF_LOG_ENABLED, default=current[CONF_LOG_ENABLED]): BooleanSelector(),
             vol.Required(CONF_LOG_PATH, default=current[CONF_LOG_PATH]): TextSelector(),
+            vol.Required(CONF_COMPARE_AZURE, default=current[CONF_COMPARE_AZURE]): BooleanSelector(),
         })
         return self.async_show_form(step_id="settings", data_schema=schema, errors=errors)

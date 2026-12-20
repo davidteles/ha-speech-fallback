@@ -7,6 +7,7 @@ Use **Azure Speech** for Home Assistant's voice assistant, and fall back to your
 - **One speech-to-text and one text-to-speech entity** that you pick in an Assist pipeline, like any other engine.
 - **Every language Azure has** works straight away, with an automatic Azure voice. Setup asks only for the key and region.
 - **Fallback engines are any STT/TTS entities you already have.** Set default fallbacks for all languages, and optionally a voice or other fallbacks per language. All in the UI.
+- **Or local first.** Separately for speech-to-text and text-to-speech, your local engine can go first with Azure as the backup.
 - **Skips Azure for a while after a failure,** so an outage costs one timeout, not one per request.
 - **Pronunciation list** per language, for words the Azure voice says wrong.
 - **Optional comparison log** of what Azure and the local engine each heard. Off by default.
@@ -19,9 +20,9 @@ Home Assistant has no built-in fallback for speech engines yet; this was asked f
 
 **Text-to-speech.** The answer is spoken by an Azure neural voice. If Azure fails, the fallback engine speaks it instead, in the same language.
 
-**This is Azure first, not local first.** While Azure is in use, every voice command's audio and every spoken answer's text go to Azure. The fallback engines don't stop that; they only take over when Azure fails. If you want speech to stay in your home, use the local engines in your pipeline directly instead of this integration.
+**By default this is Azure first, not local first.** While Azure is in use, every voice command's audio and every spoken answer's text go to Azure. The fallback engines don't stop that; they only take over when Azure fails. You can turn that around, see [Local first](#local-first). If no speech may ever leave your home, use the local engines in your pipeline directly instead of this integration.
 
-**When what goes where:**
+**When what goes where, with Azure first:**
 
 | Situation | Speech-to-text audio goes to | Text-to-speech text goes to |
 |---|---|---|
@@ -31,6 +32,23 @@ Home Assistant has no built-in fallback for speech engines yet; this was asked f
 | During the skip time after such a failure | The fallback only: Azure isn't contacted | The fallback only |
 | Azure answers but hears no speech, or rejects one request (HTTP 400) | Azure was used; the fallback's text is used instead. This doesn't start the skip time | — |
 | No fallback set for that language | Azure only; when Azure fails, Assist gets no text | Azure only; when Azure fails, Assist gets no audio |
+
+### Local first
+
+Under **Configure → General settings** you choose what goes first, separately for speech-to-text and text-to-speech. With **Local first, Azure as backup**:
+
+| Situation | Speech-to-text audio goes to | Text-to-speech text goes to |
+|---|---|---|
+| The local engine answers | The local engine only | The local engine only |
+| The local engine fails, takes too long (the fallback speech-to-text timeout; 20 s for text-to-speech), hears nothing or gives empty audio | The local engine, then Azure | The local engine, then Azure |
+| Azure fails too, or is being skipped | Assist gets no text | Assist gets no audio |
+| No local engine set for that language | Azure only | Azure only |
+
+- **A local engine can't tell that it heard a word wrong.** Azure steps in only when there is no text at all, so local first is only as good as your local speech-to-text.
+- A false wake with nothing said counts as "hears nothing", so that audio goes to Azure.
+- Switching the text-to-speech choice is heard straight away, also for sentences spoken before.
+
+**Find out what your local engine gets wrong.** Turn on the **Comparison log** and **Local first: also ask Azure, for the comparison log**. The local text is still the one used, with no extra wait; Azure hears the same audio afterwards and both texts are saved side by side. Use it to add aliases or custom sentences, or to choose another local model. While it's on, the audio of **every** voice command goes to Azure and uses its quota, so turn it off when you're done. With Azure first you don't need it: the log already has both.
 
 Besides voice requests, the integration contacts Azure to check the key when you set it up and to load Azure's voice list when Home Assistant starts. No audio or text of yours is sent then.
 
@@ -79,13 +97,15 @@ Set up the cost guardrails below before you use it.
 
 | Where | Setting | Default |
 |---|---|---|
-| General settings | Fallback speech-to-text / text-to-speech (any STT/TTS entity) | none: Azure only |
+| General settings | First choice for speech-to-text, and for text-to-speech | Azure first for both |
+| General settings | Local speech-to-text / text-to-speech: the fallback engines (any STT/TTS entity) | none: Azure only |
 | General settings | Azure speech-to-text timeout, counted from when you stop talking | 5 s |
 | General settings | Azure text-to-speech timeout | 6 s |
 | General settings | Fallback speech-to-text timeout | 20 s |
 | General settings | Skip Azure after a failure for | 5 min |
-| General settings | Run the fallback speech-to-text at the same time | on |
+| General settings | Run the fallback speech-to-text at the same time (Azure first only) | on |
 | General settings | Comparison log, and its file under the config folder | off, `speech_fallback/compare.tsv` |
+| General settings | Local first: also ask Azure, for the comparison log | off |
 | Customize a language | Azure voice; fallback engines, their language and voice | automatic / the defaults |
 | Customize a language | Pronunciation list | empty |
 
@@ -128,10 +148,10 @@ HD and other premium voices cost more and may not be in the free tier; the autom
 
 ## Privacy
 
-- Everything you say to Assist, and every answer, goes to Microsoft Azure while Azure is used. Read Azure's privacy terms before you use it. The fallback engines keep it local.
+- With Azure first (the default), everything you say to Assist, and every answer, goes to Microsoft Azure while Azure is used. With [local first](#local-first) only what the local engine couldn't handle goes there, unless you turn on comparing. Read Azure's privacy terms before you use it. The fallback engines keep it local.
 - The **comparison log** is **off by default**. When you turn it on, it adds lines to a tab-separated file under your config folder (`speech_fallback/compare.tsv` unless you change it), to help you tune local sentences or compare accuracy:
-  - **Speech-to-text:** one line per voice command, with the time (UTC), the language, which engine's text was used, how long Azure and the fallback each took, and **what each of them heard, word for word**. With the log on, a fallback that runs at the same time finishes even when Azure answered, so both texts are there. When the fallback doesn't run at the same time, the line has the fallback's text only when Azure failed.
-  - **Text-to-speech:** one line only when the fallback spoke, with why Azure failed and the answer's length in characters. The answer's text isn't saved.
+  - **Speech-to-text:** one line per voice command, with the time (UTC), the language, which engine's text was used, how long Azure and the fallback each took, and **what each of them heard, word for word**. With the log on, a fallback that runs at the same time finishes even when Azure answered, so both texts are there. When the fallback doesn't run at the same time, the line has the fallback's text only when Azure failed. With local first, the line has Azure's text only when Azure was asked.
+  - **Text-to-speech:** one line only when the second choice spoke, with why the first one failed and the answer's length in characters. The answer's text isn't saved.
   - No audio, key, user name or device is saved.
 - Keep that file private: don't commit it to a repository, share it or put it in public backups.
 - **To turn the log off:** on the integration, **Configure → General settings**, clear **Comparison log**, then **Submit**. Nothing more is written. The file isn't deleted, so delete it yourself if you don't want to keep it.

@@ -1,4 +1,4 @@
-"""Speech-to-text: Azure first, the language's fallback engine when Azure fails."""
+"""Speech-to-text: Azure first, the language's fallback engine when Azure fails (or the other way around)."""
 
 from __future__ import annotations
 
@@ -16,12 +16,15 @@ from . import SpeechFallbackConfigEntry
 from .azure import AzureAuthError, AzureError, AzureSkipped, pcm_to_wav
 from .const import (
     CONF_AZURE_STT_TIMEOUT,
+    CONF_COMPARE_AZURE,
     CONF_FALLBACK_STT,
     CONF_FALLBACK_STT_LANGUAGE,
     CONF_LOCAL_STT_TIMEOUT,
     CONF_LOG_ENABLED,
     CONF_LOG_PATH,
     CONF_PARALLEL_LOCAL_STT,
+    CONF_STT_FIRST,
+    FIRST_LOCAL,
     base_language,
     engine_language,
     language_variants,
@@ -86,6 +89,64 @@ class AzureFirstSTT(stt.SpeechToTextEntity):
                                         self._entry.runtime_data.settings[CONF_LOCAL_STT_TIMEOUT])
         return result, int((time.monotonic() - start) * 1000)
 
+    async def _ask_azure(self, metadata: stt.SpeechMetadata, locale: str,
+                         chunks: list[bytes]) -> tuple[str | None, str | None, int | str]:
+        """(text, why there is none, milliseconds). Azure never breaks Assist: only a cancelled request raises."""
+        data = self._entry.runtime_data
+        text = reason = None
+        start = time.monotonic()
+        try:
+            wav = pcm_to_wav(b"".join(chunks), int(metadata.sample_rate), 2, int(metadata.channel))
+            text = await data.azure.recognize(wav, locale, int(metadata.sample_rate),
+                                              data.settings[CONF_AZURE_STT_TIMEOUT])
+        except AzureSkipped as err:
+            return None, str(err), ""
+        except AzureAuthError as err:
+            reason = str(err)
+            self._entry.async_start_reauth(self.hass)
+        except AzureError as err:
+            reason = str(err)
+        except Exception as err:  # noqa: BLE001 - never break Assist because of Azure
+            reason = type(err).__name__
+            _LOGGER.exception("Azure speech-to-text failed")
+        return text, reason, int((time.monotonic() - start) * 1000)
+
+    async def _local_first(self, entity_id: str, metadata: stt.SpeechMetadata, locale: str, language: str | None,
+                           chunks: list[bytes]) -> stt.SpeechResult:
+        """The local engine's text. Azure gets the audio only when that engine fails or gives no text.
+
+        With "compare" and the log both on, Azure also hears what the local engine understood, after the
+        answer is on its way: only the log gets that text.
+        """
+        settings = self._entry.runtime_data.settings
+        local_ms: int | str = ""
+        azure_text: str | None = None
+        azure_reason: str | None = "not asked"
+        azure_ms: int | str = ""
+        try:
+            result, local_ms = await self._fallback(entity_id, metadata, locale, language, chunks)
+            local_text = (result.text or "").strip() if result.result == stt.SpeechResultState.SUCCESS else ""
+            local_note = local_text or "[no text]"
+        except Exception as err:  # noqa: BLE001 - that is what Azure is there for
+            local_text, local_note = "", f"[{type(err).__name__}]"
+            _LOGGER.warning("The local speech-to-text %s failed (%s); asking Azure", entity_id, type(err).__name__)
+        if not local_text:
+            azure_text, azure_reason, azure_ms = await self._ask_azure(metadata, locale, chunks)
+
+        async def log() -> None:
+            heard, reason, took = azure_text, azure_reason, azure_ms
+            if local_text and settings[CONF_COMPARE_AZURE]:
+                heard, reason, took = await self._ask_azure(metadata, locale, chunks)
+            await async_log(self.hass, settings[CONF_LOG_PATH], "stt", locale, "fallback" if local_text else "azure",
+                            took, local_ms, heard or f"[{reason}]", local_note)
+
+        if settings[CONF_LOG_ENABLED]:
+            self.hass.async_create_background_task(log(), "speech_fallback stt log")
+        if text := local_text or azure_text:
+            return stt.SpeechResult(text, stt.SpeechResultState.SUCCESS)
+        _LOGGER.debug("No text from %s (%s) or Azure (%s)", entity_id, local_note, azure_reason)
+        return stt.SpeechResult(None, stt.SpeechResultState.ERROR)
+
     async def async_process_audio_stream(self, metadata: stt.SpeechMetadata,
                                          stream: AsyncIterable[bytes]) -> stt.SpeechResult:
         data = self._entry.runtime_data
@@ -97,6 +158,8 @@ class AzureFirstSTT(stt.SpeechToTextEntity):
         locale, cfg = matched
 
         fallback_id = cfg.get(CONF_FALLBACK_STT)
+        if fallback_id and settings[CONF_STT_FIRST] == FIRST_LOCAL:
+            return await self._local_first(fallback_id, metadata, locale, cfg.get(CONF_FALLBACK_STT_LANGUAGE), chunks)
         fallback_task: asyncio.Task | None = None
 
         def start_fallback() -> asyncio.Task | None:
@@ -109,25 +172,12 @@ class AzureFirstSTT(stt.SpeechToTextEntity):
         if settings[CONF_PARALLEL_LOCAL_STT] and not data.azure.skipping:
             start_fallback()  # a failure then costs no extra wait
 
-        azure_text = azure_err = None
-        start = time.monotonic()
         try:
-            wav = pcm_to_wav(b"".join(chunks), int(metadata.sample_rate), 2, int(metadata.channel))
-            azure_text = await data.azure.recognize(wav, locale, int(metadata.sample_rate),
-                                                    settings[CONF_AZURE_STT_TIMEOUT])
+            azure_text, azure_err, azure_ms = await self._ask_azure(metadata, locale, chunks)
         except asyncio.CancelledError:  # Assist gave up: don't leave the fallback running
             if fallback_task is not None:
                 fallback_task.cancel()
             raise
-        except AzureAuthError as err:
-            azure_err = str(err)
-            self._entry.async_start_reauth(self.hass)
-        except AzureError as err:
-            azure_err = str(err)
-        except Exception as err:  # noqa: BLE001 - never break Assist because of Azure
-            azure_err = type(err).__name__
-            _LOGGER.exception("Azure speech-to-text failed")
-        azure_ms = int((time.monotonic() - start) * 1000)
 
         async def log(used: str) -> None:
             if not settings[CONF_LOG_ENABLED]:
@@ -141,8 +191,7 @@ class AzureFirstSTT(stt.SpeechToTextEntity):
                 except Exception as err:  # noqa: BLE001
                     fallback_text = f"[{type(err).__name__}]"
             await async_log(self.hass, settings[CONF_LOG_PATH], "stt", locale, used,
-                            "" if azure_err == AzureSkipped().args[0] else azure_ms,
-                            fallback_ms, azure_text or f"[{azure_err}]", fallback_text)
+                            azure_ms, fallback_ms, azure_text or f"[{azure_err}]", fallback_text)
 
         if azure_text:
             if fallback_task is not None and not settings[CONF_LOG_ENABLED]:
