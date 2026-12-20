@@ -2,6 +2,18 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [1.1.0] — 2026-12-20
+
+Teach the Azure voice how to say a word ([#9](https://github.com/davidteles/ha-speech-fallback/pull/9)). Nothing changes until you add a word.
+
+- **New: pronunciation list per language.** In *Configure → Customize a language* (or *Change a customized language*), write one `word = spoken` line per word, for example `GIF = jiff`. Whole words, upper or lower case; a rule can have several words.
+- **Only the Azure voice changes:** the text on screen and what the fallback engine speaks stay as written.
+- **Heard straight away:** Home Assistant reuses the audio of sentences it already spoke; after a change to the list it makes them again.
+- **Diagnostics** now include the pronunciation lists, with the other settings. Still never the key or the log.
+- **Tests:** 99 automated tests (21 new) on the current and the oldest supported Home Assistant (2025.3), with a fake Azure. Not yet run in a real home.
+
+_Upgrading:_ nothing to change. Update, then restart when the repair asks. Your key, options and entities stay the same.
+
 ## [1.0.0] — 2026-12-18
 
 First stable version, now listed in the default Home Assistant Marketplace / HACS catalog ([hacs/default#15871](https://github.com/hacs/default/pull/15871)). Release PR: [#8](https://github.com/davidteles/ha-speech-fallback/pull/8). No code change and nothing breaks: 1.0.0 marks the integration as stable.
@@ -46,6 +58,7 @@ First public version.
 - Diagnostics without the key; the integration's own icon; listed under *AI & voice → Speech*.
 - Same domain and entity ids as the first private version (0.1.0), so an existing install keeps its key, entities and pipelines.
 
+[1.1.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v1.1.0
 [1.0.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v1.0.0
 [0.2.2]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.2
 [0.2.1]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v0.2.1
