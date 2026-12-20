@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+import hashlib
+import json
 import logging
 import time
 from typing import Any
@@ -22,10 +25,12 @@ from .const import (
     CONF_FALLBACK_TTS_VOICE,
     CONF_LOG_ENABLED,
     CONF_LOG_PATH,
+    CONF_PRONUNCIATIONS,
     engine_language,
     language_variants,
 )
 from .log import async_log
+from .pronounce import apply_rules
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,11 +43,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpeechFallbackConfigEntr
 class AzureFirstTTS(tts.TextToSpeechEntity):
     _attr_has_entity_name = True
     _attr_name = "Azure first, local fallback TTS"
-    _attr_supported_options = [tts.ATTR_VOICE]
-
     def __init__(self, entry: SpeechFallbackConfigEntry) -> None:
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_tts"  # unchanged since 0.1.0
+
+    @property
+    def supported_options(self) -> list[str]:
+        return [tts.ATTR_VOICE, *(self.default_options or {})]
+
+    @property
+    def default_options(self) -> Mapping[str, Any] | None:
+        """A fingerprint of the pronunciation lists, or None without any.
+
+        Home Assistant keeps spoken sentences and finds them by text, language and options.
+        With the fingerprint among the options, a changed list is heard straight away
+        instead of the saved audio. Without a list the saved audio stays valid.
+        """
+        lists = {locale: cfg[CONF_PRONUNCIATIONS] for locale, cfg in self._entry.runtime_data.languages.items()
+                 if cfg.get(CONF_PRONUNCIATIONS)}
+        if not lists:
+            return None
+        return {CONF_PRONUNCIATIONS: hashlib.sha256(json.dumps(lists, sort_keys=True).encode()).hexdigest()[:12]}
 
     @property
     def supported_languages(self) -> list[str]:
@@ -79,7 +100,8 @@ class AzureFirstTTS(tts.TextToSpeechEntity):
         try:
             if not voice:
                 raise AzureError("no voice set", outage=False)
-            return "mp3", await data.azure.synthesize(message, locale, voice, settings[CONF_AZURE_TTS_TIMEOUT])
+            spoken = apply_rules(message, cfg.get(CONF_PRONUNCIATIONS))
+            return "mp3", await data.azure.synthesize(spoken, locale, voice, settings[CONF_AZURE_TTS_TIMEOUT])
         except AzureAuthError as err:
             reason = str(err)
             self._entry.async_start_reauth(self.hass)
