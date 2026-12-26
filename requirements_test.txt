@@ -1,4 +1,7 @@
 pytest-homeassistant-custom-component==0.13.375
+# Home Assistant installs this one without a version limit, but the test tools only work with the
+# version Home Assistant 2026.10.4 uses (10.0 removed a function they patch). Change both together.
+habluetooth==7.1.2
 # Requirements of Home Assistant's own stt / tts / ffmpeg integrations, which the tests load.
 mutagen
 pymicro-vad
