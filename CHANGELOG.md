@@ -2,6 +2,16 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [1.2.1] — 2026-12-27
+
+A sentence spoken by the second voice no longer keeps that voice ([#14](https://github.com/davidteles/ha-speech-fallback/pull/14)).
+
+- **Fixed:** Home Assistant saves every sentence it speaks and plays the saved audio the next time. A sentence that the second voice spoke during a short outage kept that voice from then on, even with the first one working again. Audio from the second choice is now forgotten about half a minute after it was spoken, so the next time the first choice is asked again.
+- Audio from the first choice stays saved, as before.
+- **Tests:** 124 automated tests (4 new) on Home Assistant 2025.3.4 (the oldest supported), 2026.10.4 and 2026.12.3, through Home Assistant's own text-to-speech and its saved files, with a fake Azure. Not yet run in a real home.
+
+_Upgrading:_ update, then restart when the repair asks. Sentences saved by an older version keep the voice they have until you run the action **Text-to-speech: Clear TTS cache** once.
+
 ## [1.2.0] — 2026-12-20
 
 Choose what goes first: Azure or your local engine ([#11](https://github.com/davidteles/ha-speech-fallback/pull/11)). Azure first stays the default, so nothing changes until you switch.
@@ -71,6 +81,7 @@ First public version.
 - Diagnostics without the key; the integration's own icon; listed under *AI & voice → Speech*.
 - Same domain and entity ids as the first private version (0.1.0), so an existing install keeps its key, entities and pipelines.
 
+[1.2.1]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v1.2.1
 [1.2.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v1.2.0
 [1.1.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v1.1.0
 [1.0.0]: https://github.com/davidteles/ha-speech-fallback/releases/tag/v1.0.0
