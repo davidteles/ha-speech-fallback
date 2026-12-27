@@ -7,17 +7,21 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
+import contextlib
 import hashlib
 import json
 import logging
+import os
 import time
 from typing import Any
 
 from homeassistant.components import tts
+from homeassistant.components.tts.const import DATA_TTS_MANAGER
 from homeassistant.components.tts.helper import get_engine_instance
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HassJob, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_call_later
 
 from . import SpeechFallbackConfigEntry
 from .azure import AzureAuthError, AzureError, AzureSkipped
@@ -33,6 +37,7 @@ from .const import (
     CONF_TTS_FIRST,
     FIRST_LOCAL,
     LOCAL_TTS_TIMEOUT,
+    SECOND_VOICE_SAVED_SECONDS,
     engine_language,
     language_variants,
 )
@@ -47,9 +52,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpeechFallbackConfigEntr
     async_add_entities([AzureFirstTTS(entry)])
 
 
+def _remove_files(paths: list[str]) -> None:
+    for path in paths:
+        with contextlib.suppress(OSError):
+            os.remove(path)
+
+
 class AzureFirstTTS(tts.TextToSpeechEntity):
     _attr_has_entity_name = True
     _attr_name = "Azure first, local fallback TTS"
+
     def __init__(self, entry: SpeechFallbackConfigEntry) -> None:
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_tts"  # unchanged since 0.1.0
@@ -96,6 +108,30 @@ class AzureFirstTTS(tts.TextToSpeechEntity):
             names.insert(0, cfg[CONF_AZURE_VOICE])
         return [tts.Voice(name, name) for name in sorted(names)]
 
+    def _second_voice_spoke(self, message: str) -> None:
+        """Don't let Home Assistant keep this audio: after one short outage the sentence would have that voice for good.
+
+        Home Assistant saves what an engine says, by sentence and engine, and it does so after this
+        entity has handed the audio over. So wait a moment, then forget it. The next time the first
+        choice is asked again.
+        """
+        start = f"{hashlib.sha1(message.encode()).hexdigest()}_"  # how Home Assistant names saved audio
+        end = f"_{self.entity_id}".lower()
+
+        async def forget(_now: Any) -> None:
+            manager = self.hass.data.get(DATA_TTS_MANAGER)
+            memory, files = getattr(manager, "mem_cache", None), getattr(manager, "file_cache", None)
+            if memory is None or files is None:  # another Home Assistant version: speech matters more than this
+                return
+            for key in [key for key in memory if key.startswith(start) and key.endswith(end)]:
+                memory.pop(key, None)
+            names = [files.pop(key) for key in list(files) if key.startswith(start) and key.endswith(end)]
+            if names:
+                await self.hass.async_add_executor_job(
+                    _remove_files, [os.path.join(manager.cache_dir, name) for name in names])
+
+        async_call_later(self.hass, SECOND_VOICE_SAVED_SECONDS, HassJob(forget, cancel_on_shutdown=True))
+
     async def async_get_tts_audio(self, message: str, language: str,
                                   options: dict[str, Any]) -> tts.TtsAudioType:
         data = self._entry.runtime_data
@@ -138,6 +174,7 @@ class AzureFirstTTS(tts.TextToSpeechEntity):
             spoken = apply_rules(message, cfg.get(CONF_PRONUNCIATIONS))
             audio = await data.azure.synthesize(spoken, locale, voice, settings[CONF_AZURE_TTS_TIMEOUT])
             if local_failed:
+                self._second_voice_spoke(message)
                 await log("azure", int((time.monotonic() - start) * 1000), local_ms, local_failed)
             return "mp3", audio
         except AzureAuthError as err:
@@ -157,6 +194,7 @@ class AzureFirstTTS(tts.TextToSpeechEntity):
         _LOGGER.debug("Azure text-to-speech failed (%s); using %s", reason, engine)
         start = time.monotonic()
         ext, audio = await self._local_audio(engine, message, locale, cfg)
+        self._second_voice_spoke(message)
         await log("fallback", azure_ms, int((time.monotonic() - start) * 1000), reason)
         return ext, audio
 
