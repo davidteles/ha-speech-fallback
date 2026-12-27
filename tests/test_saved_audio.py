@@ -26,12 +26,6 @@ LOCAL = {CONF_DEFAULT_FALLBACK_TTS: "tts.local_piper"}
 
 
 @pytest.fixture
-def hass_config_dir(hass_tmp_config_dir: str) -> str:
-    """The saved audio goes to a temporary folder."""
-    return hass_tmp_config_dir
-
-
-@pytest.fixture
 def local_voice(monkeypatch) -> dict:
     """The fallback voice, without a real engine. Set `works` to False to let it fail."""
     state = {"works": True}
@@ -43,6 +37,18 @@ def local_voice(monkeypatch) -> dict:
 
     monkeypatch.setattr(AzureFirstTTS, "_local_audio", _local_audio)
     return state
+
+
+@pytest.fixture
+def start(hass: HomeAssistant, setup, tmp_path):
+    """Set up the integration, with an empty folder of its own for the saved audio."""
+    async def _start(**options) -> None:
+        await setup(**LOCAL, **options)
+        manager = hass.data[DATA_TTS_MANAGER]
+        manager.cache_dir = str(tmp_path)
+        manager.file_cache.clear()
+
+    return _start
 
 
 async def _hear(hass: HomeAssistant, message: str) -> bytes:
@@ -68,8 +74,8 @@ def _azure_answers(azure, works: bool) -> None:
     azure.post(TTS_URL, **({"content": b"AZURE-MP3"} if works else {"exc": TimeoutError()}))
 
 
-async def test_the_fallback_voice_is_not_kept(hass: HomeAssistant, setup, azure, local_voice, freezer) -> None:
-    await setup(**{**LOCAL, CONF_SKIP_MINUTES: 0})
+async def test_the_fallback_voice_is_not_kept(hass: HomeAssistant, start, azure, local_voice, freezer) -> None:
+    await start(**{CONF_SKIP_MINUTES: 0})
     _azure_answers(azure, False)
     assert b"LOCAL-AUDIO" in await _hear(hass, "A máquina acabou")
     assert len(_files(hass)) == 1
@@ -82,8 +88,8 @@ async def test_the_fallback_voice_is_not_kept(hass: HomeAssistant, setup, azure,
     assert b"AZURE-MP3" in await _hear(hass, "A máquina acabou"), "the good one is saved"
 
 
-async def test_other_saved_sentences_stay(hass: HomeAssistant, setup, azure, local_voice, freezer) -> None:
-    await setup(**{**LOCAL, CONF_SKIP_MINUTES: 0})
+async def test_other_saved_sentences_stay(hass: HomeAssistant, start, azure, local_voice, freezer) -> None:
+    await start(**{CONF_SKIP_MINUTES: 0})
     assert b"AZURE-MP3" in await _hear(hass, "Bom dia")
     _azure_answers(azure, False)
     await _hear(hass, "A máquina acabou")
@@ -91,8 +97,8 @@ async def test_other_saved_sentences_stay(hass: HomeAssistant, setup, azure, loc
     assert b"AZURE-MP3" in await _hear(hass, "Bom dia"), "still saved, so heard without Azure"
 
 
-async def test_local_first_does_not_keep_the_azure_voice(hass: HomeAssistant, setup, azure, local_voice, freezer) -> None:
-    await setup(**{**LOCAL, CONF_TTS_FIRST: FIRST_LOCAL})
+async def test_local_first_does_not_keep_the_azure_voice(hass: HomeAssistant, start, azure, local_voice, freezer) -> None:
+    await start(**{CONF_TTS_FIRST: FIRST_LOCAL})
     local_voice["works"] = False
     assert b"AZURE-MP3" in await _hear(hass, "A máquina acabou")
     local_voice["works"] = True
@@ -100,9 +106,9 @@ async def test_local_first_does_not_keep_the_azure_voice(hass: HomeAssistant, se
     assert b"LOCAL-AUDIO" in await _hear(hass, "A máquina acabou")
 
 
-async def test_another_home_assistant_version_without_that_store(hass: HomeAssistant, setup, azure, local_voice, freezer) -> None:
+async def test_another_home_assistant_version_without_that_store(hass: HomeAssistant, start, azure, local_voice, freezer) -> None:
     """The saved audio is Home Assistant's own business: if it changes, speech goes on."""
-    await setup(**LOCAL)
+    await start()
     _azure_answers(azure, False)
     manager = hass.data.pop(DATA_TTS_MANAGER)
     entity = hass.data["entity_components"]["tts"].get_entity(TTS_ENTITY)
