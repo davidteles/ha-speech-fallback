@@ -53,6 +53,7 @@ DEFAULTS = {
 LOG_HEADER = "time_utc\tkind\tlanguage\tused\tazure_ms\tfallback_ms\tazure\tfallback\n"
 
 LOCAL_TTS_TIMEOUT = 20.0  # local first: after this many seconds Azure speaks instead
+SECOND_VOICE_SAVED_SECONDS = 30  # Home Assistant keeps a sentence of the second voice only this long
 
 TTS_FORMAT = "audio-24khz-48kbitrate-mono-mp3"
 

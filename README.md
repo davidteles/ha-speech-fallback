@@ -168,6 +168,7 @@ With no internet, the first request waits for the Azure timeout (5 s for speech-
 - One Azure resource per region in Home Assistant.
 - The voice list is loaded from Azure and saved, so the languages keep working when Azure is down at startup. A brand-new install needs Azure once.
 - It doesn't stream: the answer is spoken when the whole audio is ready.
+- Home Assistant saves spoken sentences and plays the saved audio the next time. Audio from your second choice is forgotten after about half a minute instead, so after an outage the same sentence gets your first choice's voice again. Sentences saved by version 1.2.0 or older keep the voice they have until you run the action **Text-to-speech: Clear TTS cache** once.
 
 ## Remove it
 
