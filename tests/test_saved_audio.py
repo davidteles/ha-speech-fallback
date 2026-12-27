@@ -7,6 +7,7 @@ import os
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
+from homeassistant.components import tts
 from homeassistant.components.tts.const import DATA_TTS_MANAGER
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -45,10 +46,9 @@ def local_voice(monkeypatch) -> dict:
 
 
 async def _hear(hass: HomeAssistant, message: str) -> bytes:
-    """The way Assist speaks an answer, with Home Assistant's saved audio."""
-    stream = hass.data[DATA_TTS_MANAGER].async_create_result_stream(engine=TTS_ENTITY, language="pt-PT")
-    stream.async_set_message(message)
-    audio = b"".join([chunk async for chunk in stream.async_stream_result()])
+    """Speak through Home Assistant's own text-to-speech, with its saved audio."""
+    media_id = tts.generate_media_source_id(hass, message, engine=TTS_ENTITY, language="pt-PT", cache=True)
+    _, audio = await tts.async_get_media_source_audio(hass, media_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     return audio
 
